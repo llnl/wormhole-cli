@@ -12,38 +12,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/urfave/cli/v3"
-
 	"github.com/llnl/wormhole-cli/internal/auth"
 	"github.com/llnl/wormhole-cli/internal/cmd/wh/args"
 )
 
 // newMethodFunc builds an auth method by name; tests replace auth.New.
 type newMethodFunc func(name string, o auth.Options) (auth.Method, error)
-
-func getCmd(a *args.CLIArgs, srcs []cli.MapSource) *cli.Command {
-	return &cli.Command{
-		Name:      "get",
-		Usage:     "Get resources from Wormhole services",
-		UsageText: "wh get [command]",
-		Commands: []*cli.Command{
-			{
-				Name:      "token",
-				Usage:     "Authenticate to the token service and print a new Wormhole token",
-				UsageText: "wh get token [options]",
-				Flags:     args.GetTokenFlags(a, srcs...),
-				// urfave/cli prints help to stdout on a bad flag, which
-				// `$(wh get token)` would capture. Report the error only.
-				OnUsageError: func(_ context.Context, _ *cli.Command, err error, _ bool) error {
-					return fmt.Errorf("%w (see 'wh get token --help')", err)
-				},
-				Action: func(ctx context.Context, _ *cli.Command) error {
-					return handleGetToken(ctx, a, auth.New, os.Stdout, os.Stderr)
-				},
-			},
-		},
-	}
-}
 
 // handleGetToken writes only the token (or one JSON object) to stdout, and
 // nothing at all when it fails, so `$(wh get token)` never captures junk.
