@@ -31,6 +31,7 @@ func Tasks(a *args.CLIArgs, srcs ...cli.MapSource) *cli.Command {
 			openCmd(a, srcs),
 			communityCmd(a),
 			routeCmd(a),
+			getCmd(a, srcs),
 		},
 	}
 }
@@ -166,6 +167,10 @@ func routeListCmd(a *args.CLIArgs) *cli.Command {
 // handle global flags before executing handler.
 func globalWrap(a *args.CLIArgs, handler globalHandler) cli.ActionFunc {
 	return func(ctx context.Context, cCmd *cli.Command) error {
+		if err := a.Global.CheckRequired(); err != nil {
+			return err
+		}
+
 		verbose := a.Global.Verbose
 
 		cl := logctx.GetLogger(ctx)

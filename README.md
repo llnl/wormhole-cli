@@ -23,13 +23,16 @@ applications to the Wormhole platform.
 into Wormhole. The main `wh open` command registers a route with Route
 Registry, starts an embedded Airlock proxy for local request authentication,
 and opens a Piko upstream tunnel that forwards approved Wormhole traffic to the
-application port. Major dependencies include Go, the sibling `airlock` module,
-the Piko client, `urfave/cli/v3`, `cli-altsrc`, Zap, and `x/sync/errgroup`.
+application port. `wh get token` gets a Wormhole token from the Token Service
+using Kerberos, so users don't have to fetch one elsewhere. Major dependencies
+include Go, the sibling `airlock` module, the Piko client, `urfave/cli/v3`,
+`gokrb5`, Zap, and `x/sync/errgroup`.
 
 The code is organized around `main.go`, which wires signal handling, logging,
 version printing, and CLI task registration. User-facing commands live in
 `internal/cmd/wh`; HTTP request helpers live in `internal/requester`; Route
-Registry API types and client behavior live in `internal/routeregistry`; Linux
+Registry API types and client behavior live in `internal/routeregistry`; token
+auth methods (Kerberos) live in `internal/auth`; Linux
 namespace support lives in `internal/ns`; and version metadata lives in
 `internal/version`. Output is intentionally plain text and table oriented so it
 is usable from HPC login shells and scripts.
@@ -61,6 +64,10 @@ flowchart LR
     Piko --> Airlock
     Airlock --> App
 ```
+
+Before any of this, `wh get token` exchanges the user's Kerberos ticket for a
+Wormhole token at the Token Service (`POST /api/v1/krb/token`). Every other
+command sends that token to Route Registry.
 
 The tunnel connection is outbound from the compute node. When namespaced mode is
 used, the app and Piko agent run in isolated Linux namespaces so other users on
@@ -156,6 +163,12 @@ WORMHOLE_FORWARDED_HEADER_USER
 WORMHOLE_FORWARDED_HEADER_GROUPS
 WORMHOLE_MIN_RETRY_BACKOFF
 WORMHOLE_MAX_RETRY_BACKOFF
+WORMHOLE_TOKEN_ENDPOINT
+WORMHOLE_AUTH_METHOD
+WORMHOLE_TOKEN_NAME
+WORMHOLE_OUTPUT
+WORMHOLE_KRB_SPN
+WORMHOLE_KRB5_CONFIG
 ```
 
 Precedence: CLI flag > environment variable > user config (last wins for
@@ -170,6 +183,64 @@ bounds through `--min-retry-backoff` and `--max-retry-backoff`. The minimum
 backoff cannot be configured below 100ms.
 
 ## Running
+
+### Get a Token
+
+Usage:
+
+```text
+wh get token [options]
+```
+
+`wh get token` authenticates to the Token Service and creates a new Wormhole
+token. Kerberos is the only method for now. Sites normally set
+`token-endpoint` in `/etc/wormhole/cli.toml`; otherwise pass
+`--token-endpoint`.
+
+You need a Kerberos ticket in a **file** ticket cache first. `wh` reads
+`KRB5CCNAME`, or `/tmp/krb5cc_<uid>` if it's unset. It can't read `KEYRING:`,
+`KCM:` or macOS `API:` caches; on those systems, get a ticket into a file:
+
+```shell
+export KRB5CCNAME=FILE:/tmp/krb5cc_$(id -u)_wh
+kinit
+```
+
+Get a token for the current shell or a script:
+
+```shell
+export WORMHOLE_TOKEN="$(wh get token)"
+wh get token --output json
+```
+
+`wh get token` options:
+
+| Option | Purpose |
+| --- | --- |
+| `--token-endpoint` | Token Service URL. Must be `https`, except for `localhost`. |
+| `--auth-method` | How to authenticate. Defaults to `kerberos` (the only method). |
+| `--token-name` | Name for the new token. Defaults to `wh-<host>-<UTC timestamp>-<4 hex>`. Names are unique per user. |
+| `--output` | `text` (the token only) or `json` (token, name, method, endpoint, time). Defaults to `text`. |
+| `--krb-spn` | Token Service principal as `HTTP/host`, without `@REALM`. Defaults to `HTTP/<token-endpoint host>`; only needed when you reach the service by another hostname. |
+| `--krb5-config` | Kerberos config file. Defaults to `$KRB5_CONFIG`, then `/etc/krb5.conf`. `include`/`includedir` lines are ignored. |
+
+Only the token (or the JSON object) goes to stdout, so `$(wh get token)` is
+safe to capture. On any failure `wh` exits non-zero and writes nothing to
+stdout.
+
+The token is a long-lived credential (30 days by default): anyone who has it
+can act as you. To keep it safe:
+
+- Prefer `WORMHOLE_TOKEN` over `--token "$(wh get token)"`.
+  Command-line arguments are visible to other users in `ps`.
+- Don't redirect it into a file yourself unless the file is private:
+  `(umask 077; wh get token > token.txt)`.
+- In CI, mask the value in logs.
+
+Every run creates a new token on the server, valid until it expires. To
+revoke a token, delete it by name in the Token Service
+(`DELETE /api/v1/token?name=<name>`, with your normal web login). The default
+names say which host and time a token came from.
 
 ### Open a Wormhole
 

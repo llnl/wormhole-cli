@@ -23,6 +23,21 @@
 # Required: Authentication token for the route registry.
 # token = "your-auth-token-here"
 
+# Token service endpoint URL, used by `wh get token`.
+# token-endpoint = "https://your-token-service.example.com"
+
+# How `wh get token` authenticates (default: kerberos).
+# auth-method = "kerberos"
+
+# Kerberos service principal for the token service, as HTTP/host without
+# @REALM; the realm comes from krb5.conf (default: HTTP/<token-endpoint host>).
+# Only needed when users reach the token service through a different hostname.
+# krb-spn = "HTTP/your-token-service.example.com"
+
+# Kerberos config file for `wh get token`. Use absolute path.
+# (default: $KRB5_CONFIG, then /etc/krb5.conf).
+# krb5-config = "/etc/krb5.conf"
+
 # Application port to forward (default: 8080).
 # app-port = 8080
 

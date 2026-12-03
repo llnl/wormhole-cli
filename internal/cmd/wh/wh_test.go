@@ -35,6 +35,7 @@ func TestTasks_Structure(t *testing.T) {
 		assert.True(t, names["open"])
 		assert.True(t, names["community"])
 		assert.True(t, names["route"])
+		assert.True(t, names["get"])
 	})
 
 	t.Run("open has flags", func(t *testing.T) {
