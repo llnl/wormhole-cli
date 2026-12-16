@@ -24,6 +24,7 @@ const (
 	// Not "name": that's open's route name and shares the TOML [defaults] table.
 	tokenNameName = "token-name"
 	outputName    = "output"
+	saveName      = "save"
 	krbSPNName    = "krb-spn"
 	krb5ConfName  = "krb5-config"
 
@@ -36,6 +37,7 @@ type GetTokenArgs struct {
 	AuthMethod    string
 	TokenName     string
 	Output        string
+	Save          bool
 	KrbSPN        string
 	Krb5Config    string
 }
@@ -91,6 +93,13 @@ func GetTokenFlags(a *CLIArgs, srcs ...cli.MapSource) []cli.Flag {
 
 				return nil
 			},
+		},
+		&cli.BoolFlag{
+			Category:    categoryToken,
+			Destination: &a.GetToken.Save,
+			Name:        saveName,
+			Usage:       "Save the token to ~/.config/wormhole/token (readable only by you) instead of printing it",
+			Sources:     flagSources(saveName, srcs...),
 		},
 		&cli.StringFlag{
 			Category:    categoryToken,

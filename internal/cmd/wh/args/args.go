@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/llnl/wormhole-cli/internal/selfheal"
+	"github.com/llnl/wormhole-cli/internal/userdir"
 	"github.com/urfave/cli/v3"
 )
 
@@ -84,6 +85,17 @@ func (g GlobalArgs) CheckRequired() error {
 	}
 }
 
+// tokenSources is the usual env and TOML chain for --token, with the token
+// file saved by `wh get token --save` as the last resort.
+func tokenSources(srcs ...cli.MapSource) cli.ValueSourceChain {
+	chain := flagSources(tokenName, srcs...)
+	if path, err := userdir.Path(userdir.TokenFile); err == nil {
+		chain.Chain = append(chain.Chain, cli.File(path))
+	}
+
+	return chain
+}
+
 // GlobalFlags returns the []cli.Flag for the root command (pass 2).
 // The srcs parameter provides TOML MapSources for the Sources chain.
 // --config and --nodefaults are NOT included here; they are handled
@@ -103,8 +115,8 @@ func GlobalFlags(a *CLIArgs, srcs ...cli.MapSource) []cli.Flag {
 			Category:    categoryGeneral,
 			Destination: &a.Global.Token,
 			Name:        tokenName,
-			Usage:       "Authentication token",
-			Sources:     flagSources(tokenName, srcs...),
+			Usage:       "Authentication token (falls back to ~/.config/wormhole/token, written by `wh get token --save`)",
+			Sources:     tokenSources(srcs...),
 			Value:       DefaultToken,
 			Config:      cli.StringConfig{TrimSpace: true},
 		},

@@ -1,6 +1,9 @@
 package args
 
 import (
+	"context"
+	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -156,4 +159,82 @@ func TestGetTokenFlags_Validators(t *testing.T) {
 	assert.NoError(t, output.Validator(OutputText))
 	assert.NoError(t, output.Validator(OutputJSON))
 	assert.Error(t, output.Validator("yaml"))
+}
+
+func TestTokenSources(t *testing.T) {
+	// runToken parses args with the global flags and returns --token's value.
+	runToken := func(t *testing.T, argv ...string) string {
+		t.Helper()
+
+		a := &CLIArgs{}
+		cmd := &cli.Command{
+			Name:   "wh",
+			Flags:  GlobalFlags(a),
+			Action: func(context.Context, *cli.Command) error { return nil },
+		}
+
+		if err := cmd.Run(context.Background(), append([]string{"wh"}, argv...)); err != nil {
+			t.Fatal(err)
+		}
+
+		return a.Global.Token
+	}
+
+	saveToken := func(t *testing.T, home, value string) {
+		t.Helper()
+
+		dir := filepath.Join(home, ".config", "wormhole")
+		if err := os.MkdirAll(dir, 0o700); err != nil {
+			t.Fatal(err)
+		}
+
+		if err := os.WriteFile(filepath.Join(dir, "token"), []byte(value), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	t.Run("no saved token", func(t *testing.T) {
+		t.Setenv("HOME", t.TempDir())
+		unsetEnv(t, "WORMHOLE_TOKEN")
+
+		assert.Empty(t, runToken(t))
+	})
+
+	t.Run("saved token, newline trimmed", func(t *testing.T) {
+		home := t.TempDir()
+		t.Setenv("HOME", home)
+		unsetEnv(t, "WORMHOLE_TOKEN")
+		saveToken(t, home, "from-file\n")
+
+		assert.Equal(t, "from-file", runToken(t))
+	})
+
+	t.Run("env beats saved token", func(t *testing.T) {
+		home := t.TempDir()
+		t.Setenv("HOME", home)
+		t.Setenv("WORMHOLE_TOKEN", "from-env")
+		saveToken(t, home, "from-file\n")
+
+		assert.Equal(t, "from-env", runToken(t))
+	})
+
+	t.Run("flag beats saved token", func(t *testing.T) {
+		home := t.TempDir()
+		t.Setenv("HOME", home)
+		unsetEnv(t, "WORMHOLE_TOKEN")
+		saveToken(t, home, "from-file\n")
+
+		assert.Equal(t, "from-flag", runToken(t, "--token", "from-flag"))
+	})
+}
+
+// unsetEnv removes name for the test and restores it afterwards. An empty
+// value isn't enough: urfave/cli treats a set-but-empty variable as found.
+func unsetEnv(t *testing.T, name string) {
+	t.Helper()
+	t.Setenv(name, "")
+
+	if err := os.Unsetenv(name); err != nil {
+		t.Fatal(err)
+	}
 }

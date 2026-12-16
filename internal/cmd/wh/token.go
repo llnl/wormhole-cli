@@ -14,6 +14,7 @@ import (
 
 	"github.com/llnl/wormhole-cli/internal/auth"
 	"github.com/llnl/wormhole-cli/internal/cmd/wh/args"
+	"github.com/llnl/wormhole-cli/internal/userdir"
 )
 
 // newMethodFunc builds an auth method by name; tests replace auth.New.
@@ -21,8 +22,19 @@ type newMethodFunc func(name string, o auth.Options) (auth.Method, error)
 
 // handleGetToken writes only the token (or one JSON object) to stdout, and
 // nothing at all when it fails, so `$(wh get token)` never captures junk.
-func handleGetToken(ctx context.Context, a *args.CLIArgs, newMethod newMethodFunc, stdout, stderr io.Writer) error {
+// With --save it writes the token file instead, and prints to stdout only if
+// --output was given (outputSet).
+func handleGetToken(ctx context.Context, a *args.CLIArgs, newMethod newMethodFunc,
+	outputSet bool, stdout, stderr io.Writer,
+) error {
 	g := a.GetToken
+
+	// Fail before minting a token we couldn't store.
+	if g.Save {
+		if _, err := userdir.Ensure(); err != nil {
+			return fmt.Errorf("--save: %w", err)
+		}
+	}
 
 	m, err := newMethod(g.AuthMethod, auth.Options{KrbSPN: g.KrbSPN, Krb5Config: g.Krb5Config})
 	if err != nil {
@@ -43,6 +55,16 @@ func handleGetToken(ctx context.Context, a *args.CLIArgs, newMethod newMethodFun
 		return explainTokenError(m.Name(), g.TokenEndpoint, name, err)
 	}
 
+	if g.Save {
+		if err := saveToken(name, res.Token, stderr); err != nil {
+			return err
+		}
+
+		if !outputSet {
+			return nil
+		}
+	}
+
 	if f, ok := stdout.(*os.File); ok && isTerminal(f) {
 		_, _ = fmt.Fprintln(stderr, "warning: this token is a long-lived credential; "+
 			"don't paste it into commands, chats or shared files")
@@ -61,6 +83,20 @@ func handleGetToken(ctx context.Context, a *args.CLIArgs, newMethod newMethodFun
 	_, err = fmt.Fprintln(stdout, res.Token)
 
 	return err
+}
+
+// saveToken writes the token to ~/.config/wormhole/token, readable only by
+// the user, replacing any token saved earlier.
+func saveToken(name, token string, stderr io.Writer) error {
+	path, err := userdir.WriteSecret(userdir.TokenFile, []byte(token+"\n"))
+	if err != nil {
+		// The token exists on the server now; name it so it can be deleted.
+		return fmt.Errorf("token %q was created but not saved: %w", name, err)
+	}
+
+	_, _ = fmt.Fprintf(stderr, "saved token %q to %s\n", name, path)
+
+	return nil
 }
 
 type tokenOutput struct {

@@ -6,6 +6,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"os"
+	"path/filepath"
 	"regexp"
 	"testing"
 	"time"
@@ -51,7 +53,7 @@ func TestHandleGetToken(t *testing.T) {
 		m := &fakeMethod{res: auth.Result{Token: "the-token"}}
 		a := getTokenArgs(args.GetTokenArgs{TokenEndpoint: "https://ts", TokenName: "n"})
 
-		assert.NoError(t, handleGetToken(ctx, a, newFake(m), &stdout, &stderr))
+		assert.NoError(t, handleGetToken(ctx, a, newFake(m), false, &stdout, &stderr))
 		assert.Equal(t, "the-token\n", stdout.String())
 		assert.Equal(t, "https://ts", m.gotReq.Endpoint)
 		assert.Equal(t, "n", m.gotReq.TokenName)
@@ -62,7 +64,7 @@ func TestHandleGetToken(t *testing.T) {
 		m := &fakeMethod{res: auth.Result{Token: "the-token"}}
 		a := getTokenArgs(args.GetTokenArgs{TokenEndpoint: "https://ts", TokenName: "n", Output: args.OutputJSON})
 
-		assert.NoError(t, handleGetToken(ctx, a, newFake(m), &stdout, &stderr))
+		assert.NoError(t, handleGetToken(ctx, a, newFake(m), false, &stdout, &stderr))
 
 		var out tokenOutput
 		if !assert.NoError(t, json.Unmarshal(stdout.Bytes(), &out)) {
@@ -79,7 +81,7 @@ func TestHandleGetToken(t *testing.T) {
 		var stdout, stderr bytes.Buffer
 		m := &fakeMethod{res: auth.Result{Token: "t"}}
 
-		assert.NoError(t, handleGetToken(ctx, getTokenArgs(args.GetTokenArgs{}), newFake(m), &stdout, &stderr))
+		assert.NoError(t, handleGetToken(ctx, getTokenArgs(args.GetTokenArgs{}), newFake(m), false, &stdout, &stderr))
 		assert.Regexp(t, `^wh-.+-\d{14}-[0-9a-f]{4}$`, m.gotReq.TokenName)
 	})
 
@@ -100,7 +102,7 @@ func TestHandleGetToken(t *testing.T) {
 			m := &fakeMethod{err: f.err}
 			a := getTokenArgs(args.GetTokenArgs{TokenEndpoint: "https://ts", TokenName: "n"})
 
-			err := handleGetToken(ctx, a, newFake(m), &stdout, &stderr)
+			err := handleGetToken(ctx, a, newFake(m), false, &stdout, &stderr)
 			assert.ErrorContains(t, err, f.wantMsg)
 			assert.Empty(t, stdout.String())
 		})
@@ -110,7 +112,60 @@ func TestHandleGetToken(t *testing.T) {
 		var stdout, stderr bytes.Buffer
 		a := getTokenArgs(args.GetTokenArgs{AuthMethod: "nope"})
 
-		assert.Error(t, handleGetToken(ctx, a, auth.New, &stdout, &stderr))
+		assert.Error(t, handleGetToken(ctx, a, auth.New, false, &stdout, &stderr))
+		assert.Empty(t, stdout.String())
+	})
+
+	t.Run("save writes the token file and nothing to stdout", func(t *testing.T) {
+		home := t.TempDir()
+		t.Setenv("HOME", home)
+
+		var stdout, stderr bytes.Buffer
+		m := &fakeMethod{res: auth.Result{Token: "saved-token"}}
+
+		err := handleGetToken(ctx, getTokenArgs(args.GetTokenArgs{Save: true}), newFake(m), false, &stdout, &stderr)
+		if !assert.NoError(t, err) {
+			return
+		}
+
+		path := filepath.Join(home, ".config", "wormhole", "token")
+		data, _ := os.ReadFile(path)
+		assert.Equal(t, "saved-token\n", string(data))
+		assert.Empty(t, stdout.String())
+		assert.Contains(t, stderr.String(), path)
+		assert.NotContains(t, stderr.String(), "saved-token")
+	})
+
+	t.Run("save with --output also prints", func(t *testing.T) {
+		t.Setenv("HOME", t.TempDir())
+
+		var stdout, stderr bytes.Buffer
+		m := &fakeMethod{res: auth.Result{Token: "saved-token"}}
+
+		err := handleGetToken(ctx, getTokenArgs(args.GetTokenArgs{Save: true}), newFake(m), true, &stdout, &stderr)
+		assert.NoError(t, err)
+		assert.Equal(t, "saved-token\n", stdout.String())
+	})
+
+	t.Run("save fails before minting when the directory is unsafe", func(t *testing.T) {
+		home := t.TempDir()
+		t.Setenv("HOME", home)
+
+		dir := filepath.Join(home, ".config", "wormhole")
+		if err := os.MkdirAll(dir, 0o700); err != nil {
+			t.Fatal(err)
+		}
+
+		if err := os.Chmod(dir, 0o777); err != nil { //nolint:gosec // the point of the test
+			t.Fatal(err)
+		}
+
+		var stdout, stderr bytes.Buffer
+		m := &fakeMethod{res: auth.Result{Token: "t"}}
+
+		err := handleGetToken(ctx, getTokenArgs(args.GetTokenArgs{Save: true}), newFake(m), false, &stdout, &stderr)
+		assert.ErrorContains(t, err, "writable by other users")
+		assert.Empty(t, m.gotReq.TokenName, "method must not be called")
 		assert.Empty(t, stdout.String())
 	})
 
@@ -118,7 +173,7 @@ func TestHandleGetToken(t *testing.T) {
 		var stdout, stderr bytes.Buffer
 		m := &fakeMethod{res: auth.Result{Token: "secret-token-value"}}
 
-		assert.NoError(t, handleGetToken(ctx, getTokenArgs(args.GetTokenArgs{}), newFake(m), &stdout, &stderr))
+		assert.NoError(t, handleGetToken(ctx, getTokenArgs(args.GetTokenArgs{}), newFake(m), false, &stdout, &stderr))
 		assert.NotContains(t, stderr.String(), "secret-token-value")
 	})
 }
