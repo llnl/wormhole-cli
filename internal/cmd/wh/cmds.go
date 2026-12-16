@@ -196,8 +196,8 @@ func getTokenCmd(a *args.CLIArgs, srcs []cli.MapSource) *cli.Command {
 		},
 		// Not globalWrap: it requires the route registry endpoint and token,
 		// which this command doesn't use.
-		Action: func(ctx context.Context, _ *cli.Command) error {
-			return handleGetToken(ctx, a, auth.New, os.Stdout, os.Stderr)
+		Action: func(ctx context.Context, cmd *cli.Command) error {
+			return handleGetToken(ctx, a, auth.New, cmd.IsSet("output"), os.Stdout, os.Stderr)
 		},
 	}
 }

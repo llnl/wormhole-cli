@@ -24,6 +24,7 @@ const (
 	// Not "name": that's open's route name and shares the TOML [defaults] table.
 	tokenNameName = "token-name"
 	outputName    = "output"
+	saveName      = "save"
 
 	categoryToken = "Token"
 )
@@ -34,6 +35,7 @@ type GetTokenArgs struct {
 	AuthMethod    string
 	TokenName     string
 	Output        string
+	Save          bool
 }
 
 // GetTokenFlags returns the []cli.Flag for the "get token" subcommand.
@@ -87,6 +89,13 @@ func GetTokenFlags(a *CLIArgs, srcs ...cli.MapSource) []cli.Flag {
 
 				return nil
 			},
+		},
+		&cli.BoolFlag{
+			Category:    categoryToken,
+			Destination: &a.GetToken.Save,
+			Name:        saveName,
+			Usage:       "Save the token to ~/.config/wormhole/token (readable only by you) instead of printing it",
+			Sources:     flagSources(saveName, srcs...),
 		},
 	}
 }
