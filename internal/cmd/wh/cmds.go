@@ -206,7 +206,7 @@ func getTokenCmd(a *args.CLIArgs, srcs []cli.MapSource) *cli.Command {
 func globalWrap(a *args.CLIArgs, handler globalHandler) cli.ActionFunc {
 	return func(ctx context.Context, cCmd *cli.Command) error {
 		if err := a.Global.CheckRequired(); err != nil {
-			return err
+			return usageError(ctx, cCmd, err)
 		}
 
 		verbose := a.Global.Verbose
@@ -227,4 +227,16 @@ func globalWrap(a *args.CLIArgs, handler globalHandler) cli.ActionFunc {
 
 		return handler(ctx, cCmd, a, registry, logger)
 	}
+}
+
+// usageError prints what urfave/cli prints for a missing Required flag:
+// "Incorrect Usage: ..." on stderr, then the command's help on stdout.
+func usageError(ctx context.Context, cCmd *cli.Command, err error) error {
+	_, _ = fmt.Fprintf(cCmd.Root().ErrWriter, "Incorrect Usage: %s\n\n", err)
+
+	if lineage := cCmd.Lineage(); len(lineage) > 1 {
+		_ = cli.ShowCommandHelp(ctx, lineage[1], cCmd.Name)
+	}
+
+	return err
 }
