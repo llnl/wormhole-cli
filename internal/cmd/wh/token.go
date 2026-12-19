@@ -17,14 +17,14 @@ import (
 )
 
 // newMethodFunc builds an auth method by name; tests replace auth.New.
-type newMethodFunc func(name string, o auth.Options) (auth.Method, error)
+type newMethodFunc func(name string) (auth.Method, error)
 
 // handleGetToken writes only the token (or one JSON object) to stdout, and
 // nothing at all when it fails, so `$(wh get token)` never captures junk.
 func handleGetToken(ctx context.Context, a *args.CLIArgs, newMethod newMethodFunc, stdout, stderr io.Writer) error {
 	g := a.GetToken
 
-	m, err := newMethod(g.AuthMethod, auth.Options{KrbSPN: g.KrbSPN, Krb5Config: g.Krb5Config})
+	m, err := newMethod(g.AuthMethod)
 	if err != nil {
 		return err
 	}

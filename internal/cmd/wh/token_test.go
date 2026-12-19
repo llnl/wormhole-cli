@@ -32,7 +32,7 @@ func (f *fakeMethod) Token(_ context.Context, req auth.Request) (auth.Result, er
 }
 
 func newFake(m *fakeMethod) newMethodFunc {
-	return func(string, auth.Options) (auth.Method, error) { return m, nil }
+	return func(string) (auth.Method, error) { return m, nil }
 }
 
 func getTokenArgs(g args.GetTokenArgs) *args.CLIArgs {

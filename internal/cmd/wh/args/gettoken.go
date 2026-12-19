@@ -24,8 +24,6 @@ const (
 	// Not "name": that's open's route name and shares the TOML [defaults] table.
 	tokenNameName = "token-name"
 	outputName    = "output"
-	krbSPNName    = "krb-spn"
-	krb5ConfName  = "krb5-config"
 
 	categoryToken = "Token"
 )
@@ -36,8 +34,6 @@ type GetTokenArgs struct {
 	AuthMethod    string
 	TokenName     string
 	Output        string
-	KrbSPN        string
-	Krb5Config    string
 }
 
 // GetTokenFlags returns the []cli.Flag for the "get token" subcommand.
@@ -91,22 +87,6 @@ func GetTokenFlags(a *CLIArgs, srcs ...cli.MapSource) []cli.Flag {
 
 				return nil
 			},
-		},
-		&cli.StringFlag{
-			Category:    categoryToken,
-			Destination: &a.GetToken.KrbSPN,
-			Name:        krbSPNName,
-			Usage:       "Kerberos service principal as HTTP/host, no @REALM (default: HTTP/<token service host>)",
-			Sources:     flagSources(krbSPNName, srcs...),
-			Config:      cli.StringConfig{TrimSpace: true},
-		},
-		&cli.StringFlag{
-			Category:    categoryToken,
-			Destination: &a.GetToken.Krb5Config,
-			Name:        krb5ConfName,
-			Usage:       "Kerberos config file (default: $KRB5_CONFIG, then /etc/krb5.conf)",
-			Sources:     flagSources(krb5ConfName, srcs...),
-			Config:      cli.StringConfig{TrimSpace: true},
 		},
 	}
 }

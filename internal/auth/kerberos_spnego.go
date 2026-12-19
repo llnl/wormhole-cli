@@ -20,11 +20,7 @@ const defaultKrb5Config = "/etc/krb5.conf"
 // spnegoToken returns the base64 SPNEGO token to send for spn, using the
 // user's existing Kerberos ticket.
 func (k *Kerberos) spnegoToken(_ context.Context, spn string) (string, error) {
-	if err := checkSPN(spn); err != nil {
-		return "", err
-	}
-
-	cfgPath := krb5ConfigPath(k.Krb5Config)
+	cfgPath := krb5ConfigPath()
 
 	cfg, err := loadKrb5Config(cfgPath)
 	if err != nil {
@@ -83,27 +79,9 @@ func unreachableKDC(err error, realm, krb5Config string) error {
 		ErrKDCUnreachable, realm, krb5Config)
 }
 
-// checkSPN accepts only "service/host", e.g. HTTP/tokens.example.com. gokrb5
-// always works out the service's realm itself ([domain_realm] in krb5.conf,
-// else the realm of the user's ticket), so a realm in the SPN would be
-// ignored; reject it rather than pretend it's used.
-func checkSPN(spn string) error {
-	service, host, ok := strings.Cut(spn, "/")
-	if !ok || service == "" || host == "" || strings.ContainsAny(host, "/@") {
-		return fmt.Errorf("invalid Kerberos service principal %q: "+
-			"want HTTP/host, without @REALM (the realm comes from krb5.conf)", spn)
-	}
-
-	return nil
-}
-
-// krb5ConfigPath picks the krb5.conf to use: the krb5-config setting, else
-// KRB5_CONFIG (first file of a colon-separated list), else /etc/krb5.conf.
-func krb5ConfigPath(setting string) string {
-	if setting != "" {
-		return setting
-	}
-
+// krb5ConfigPath picks the krb5.conf to use, as kinit does: KRB5_CONFIG
+// (first file of a colon-separated list), else /etc/krb5.conf.
+func krb5ConfigPath() string {
 	if env := os.Getenv("KRB5_CONFIG"); env != "" {
 		path, _, _ := strings.Cut(env, ":")
 

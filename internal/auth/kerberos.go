@@ -16,14 +16,6 @@ const krbTokenPath = "/api/v1/krb/token"
 // Kerberos authenticates with SPNEGO against the Token Service's Kerberos
 // endpoint.
 type Kerberos struct {
-	// SPN is the Token Service's service principal, as HTTP/host with no
-	// realm. Empty means HTTP/<host of the endpoint>.
-	SPN string
-
-	// Krb5Config is the krb5.conf to use. Empty means KRB5_CONFIG, then
-	// /etc/krb5.conf.
-	Krb5Config string
-
 	// negotiate returns the base64 SPNEGO token to send for spn. Nil means
 	// spnegoToken; tests replace it to avoid needing a KDC.
 	negotiate func(ctx context.Context, spn string) (string, error)
@@ -41,10 +33,9 @@ func (k *Kerberos) Token(ctx context.Context, req Request) (Result, error) {
 		return Result{}, err
 	}
 
-	spn := k.SPN
-	if spn == "" {
-		spn = "HTTP/" + base.Hostname()
-	}
+	// The Token Service's principal is HTTP/<host>. gokrb5 works out its realm
+	// from krb5.conf ([domain_realm], else the realm of the user's ticket).
+	spn := "HTTP/" + base.Hostname()
 
 	negotiate := k.negotiate
 	if negotiate == nil {

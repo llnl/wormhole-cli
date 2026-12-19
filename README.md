@@ -167,8 +167,6 @@ WORMHOLE_TOKEN_ENDPOINT
 WORMHOLE_AUTH_METHOD
 WORMHOLE_TOKEN_NAME
 WORMHOLE_OUTPUT
-WORMHOLE_KRB_SPN
-WORMHOLE_KRB5_CONFIG
 ```
 
 Precedence: CLI flag > environment variable > user config (last wins for
@@ -206,6 +204,10 @@ export KRB5CCNAME=FILE:/tmp/krb5cc_$(id -u)_wh
 kinit
 ```
 
+Like `kinit`, `wh` reads Kerberos settings from `KRB5_CONFIG`, else
+`/etc/krb5.conf`; `include`/`includedir` lines are ignored. It asks for a
+ticket for `HTTP/<token-endpoint host>`.
+
 Get a token for the current shell or a script:
 
 ```shell
@@ -221,8 +223,6 @@ wh get token --output json
 | `--auth-method` | How to authenticate. Defaults to `kerberos` (the only method). |
 | `--token-name` | Name for the new token. Defaults to `wh-<host>-<UTC timestamp>-<4 hex>`. Names are unique per user. |
 | `--output` | `text` (the token only) or `json` (token, name, method, endpoint, time). Defaults to `text`. |
-| `--krb-spn` | Token Service principal as `HTTP/host`, without `@REALM`. Defaults to `HTTP/<token-endpoint host>`; only needed when you reach the service by another hostname. |
-| `--krb5-config` | Kerberos config file. Defaults to `$KRB5_CONFIG`, then `/etc/krb5.conf`. `include`/`includedir` lines are ignored. |
 
 Only the token (or the JSON object) goes to stdout, so `$(wh get token)` is
 safe to capture. On any failure `wh` exits non-zero and writes nothing to

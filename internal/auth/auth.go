@@ -19,8 +19,7 @@ type Method interface {
 	Token(ctx context.Context, req Request) (Result, error)
 }
 
-// Request holds what every method needs. Method-specific settings live on the
-// method's own struct and come from Options.
+// Request holds what every method needs.
 type Request struct {
 	// Endpoint is the Token Service base URL, e.g. https://tokens.example.com.
 	Endpoint  string
@@ -31,13 +30,6 @@ type Request struct {
 // Result is a newly issued token.
 type Result struct {
 	Token string
-}
-
-// Options carries every method-specific setting. Each method reads only the
-// fields it needs.
-type Options struct {
-	KrbSPN     string
-	Krb5Config string
 }
 
 // Errors shared by every method, so callers can explain a failure without

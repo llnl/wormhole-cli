@@ -35,23 +35,6 @@ func writeKrb5Conf(t *testing.T) string {
 	return path
 }
 
-func TestCheckSPN(t *testing.T) {
-	for _, ok := range []string{"HTTP/tokens.example.com", "HTTP/localhost"} {
-		t.Run(ok, func(t *testing.T) {
-			assert.NoError(t, checkSPN(ok))
-		})
-	}
-
-	for _, bad := range []string{
-		"", "HTTP", "HTTP/", "/host", "HTTP@localhost",
-		"HTTP/localhost@WORMHOLE.TEST", "HTTP/a/b",
-	} {
-		t.Run("rejects "+bad, func(t *testing.T) {
-			assert.ErrorContains(t, checkSPN(bad), "want HTTP/host")
-		})
-	}
-}
-
 func TestEnvFileCCache(t *testing.T) {
 	cases := []struct {
 		env, want, wantErr string
@@ -106,19 +89,14 @@ func TestUnreachableKDC(t *testing.T) {
 }
 
 func TestKrb5ConfigPath(t *testing.T) {
-	t.Run("setting wins over KRB5_CONFIG", func(t *testing.T) {
-		t.Setenv("KRB5_CONFIG", "/from/env")
-		assert.Equal(t, "/from/setting", krb5ConfigPath("/from/setting"))
-	})
-
 	t.Run("KRB5_CONFIG, first of a list", func(t *testing.T) {
 		t.Setenv("KRB5_CONFIG", "/a.conf:/b.conf")
-		assert.Equal(t, "/a.conf", krb5ConfigPath(""))
+		assert.Equal(t, "/a.conf", krb5ConfigPath())
 	})
 
 	t.Run("default", func(t *testing.T) {
 		t.Setenv("KRB5_CONFIG", "")
-		assert.Equal(t, defaultKrb5Config, krb5ConfigPath(""))
+		assert.Equal(t, defaultKrb5Config, krb5ConfigPath())
 	})
 }
 
@@ -149,18 +127,11 @@ func TestSpnegoToken_Errors(t *testing.T) {
 		assert.ErrorContains(t, err, "run kinit")
 	})
 
-	t.Run("krb5-config setting overrides KRB5_CONFIG", func(t *testing.T) {
+	t.Run("missing KRB5_CONFIG file is named", func(t *testing.T) {
 		missing := filepath.Join(t.TempDir(), "nope.conf")
-		k := &Kerberos{Krb5Config: missing}
+		t.Setenv("KRB5_CONFIG", missing)
 
-		_, err := k.spnegoToken(context.Background(), "HTTP/localhost")
+		_, err := (&Kerberos{}).spnegoToken(context.Background(), "HTTP/localhost")
 		assert.ErrorContains(t, err, missing)
-	})
-
-	t.Run("bad SPN fails before anything else is read", func(t *testing.T) {
-		k := &Kerberos{Krb5Config: filepath.Join(t.TempDir(), "nope.conf")}
-
-		_, err := k.spnegoToken(context.Background(), "HTTP")
-		assert.ErrorContains(t, err, "invalid Kerberos service principal")
 	})
 }

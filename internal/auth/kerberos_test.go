@@ -42,21 +42,6 @@ func TestKerberos_Token(t *testing.T) {
 		assert.Equal(t, "HTTP/127.0.0.1", spn)
 	})
 
-	t.Run("explicit SPN wins", func(t *testing.T) {
-		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-			w.WriteHeader(http.StatusCreated)
-			_, _ = w.Write([]byte(`"t"`))
-		}))
-		defer srv.Close()
-
-		var spn string
-		k := &Kerberos{SPN: "HTTP/tokens.internal.example.com", negotiate: fakeNegotiate(&spn)}
-
-		_, err := k.Token(context.Background(), Request{Endpoint: srv.URL, Client: srv.Client()})
-		assert.NoError(t, err)
-		assert.Equal(t, "HTTP/tokens.internal.example.com", spn)
-	})
-
 	statuses := []struct {
 		code int
 		want error
