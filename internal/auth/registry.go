@@ -7,15 +7,15 @@ import (
 	"strings"
 )
 
-// Factory builds a Method.
-type Factory func() Method
+// factory builds a Method.
+type factory func() Method
 
 // Default is the method used when none is chosen.
 const Default = "kerberos"
 
-// methods maps each --auth-method value to its Factory. To add a method,
+// methods maps each --auth-method value to its factory. To add a method,
 // implement Method and add one entry here.
-var methods = map[string]Factory{
+var methods = map[string]factory{
 	"kerberos": func() Method { return &Kerberos{} },
 }
 

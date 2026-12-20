@@ -69,7 +69,7 @@ func GetTokenFlags(a *CLIArgs, srcs ...cli.MapSource) []cli.Flag {
 			Category:    categoryToken,
 			Destination: &a.GetToken.TokenName,
 			Name:        tokenNameName,
-			Usage:       "Name for the new token (default: wh-<host>-<timestamp>)",
+			Usage:       "Name for the new token (default: wh-<host>-<UTC timestamp>-<4 hex>)",
 			Sources:     flagSources(tokenNameName, srcs...),
 			Config:      cli.StringConfig{TrimSpace: true},
 		},

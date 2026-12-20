@@ -36,7 +36,7 @@ func (s stubMethod) Name() string { return s.name }
 func (stubMethod) Token(context.Context, Request) (Result, error) { return Result{}, nil }
 
 // withMethod registers f under name for the duration of the test.
-func withMethod(t *testing.T, name string, f Factory) {
+func withMethod(t *testing.T, name string, f factory) {
 	t.Helper()
 
 	old, had := methods[name]
