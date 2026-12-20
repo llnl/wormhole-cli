@@ -13,8 +13,8 @@ import (
 // falls back to.
 const TokenFile = "token"
 
-// Dir returns ~/.config/wormhole. It doesn't create it.
-func Dir() (string, error) {
+// configDir returns ~/.config/wormhole. It doesn't create it.
+func configDir() (string, error) {
 	home, err := os.UserHomeDir()
 	if err != nil {
 		return "", fmt.Errorf("find home directory: %w", err)
@@ -23,9 +23,9 @@ func Dir() (string, error) {
 	return filepath.Join(home, ".config", "wormhole"), nil
 }
 
-// Path returns the path of name inside Dir.
+// Path returns the path of name inside configDir.
 func Path(name string) (string, error) {
-	dir, err := Dir()
+	dir, err := configDir()
 	if err != nil {
 		return "", err
 	}
@@ -33,10 +33,10 @@ func Path(name string) (string, error) {
 	return filepath.Join(dir, name), nil
 }
 
-// Ensure creates Dir (mode 0700) if needed and refuses a directory other
+// Ensure creates configDir (mode 0700) if needed and refuses a directory other
 // users can write to, since they could replace files in it.
 func Ensure() (string, error) {
-	dir, err := Dir()
+	dir, err := configDir()
 	if err != nil {
 		return "", err
 	}
@@ -57,7 +57,7 @@ func Ensure() (string, error) {
 	return dir, nil
 }
 
-// WriteSecret writes data to name inside Dir, readable only by the user. It
+// WriteSecret writes data to name inside configDir, readable only by the user. It
 // writes a temporary file (os.CreateTemp makes it 0600) and renames it into
 // place, so a crash never leaves a half-written file.
 func WriteSecret(name string, data []byte) (string, error) {

@@ -8,11 +8,11 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-func TestDir(t *testing.T) {
+func TestConfigDir(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
 
-	dir, err := Dir()
+	dir, err := configDir()
 	if assert.NoError(t, err) {
 		assert.Equal(t, filepath.Join(home, ".config", "wormhole"), dir)
 	}
