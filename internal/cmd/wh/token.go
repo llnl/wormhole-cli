@@ -92,7 +92,6 @@ func handleGetToken(ctx context.Context, a *args.CLIArgs, newMethod newMethodFun
 func saveToken(name, token string, stderr io.Writer) error {
 	path, err := userdir.WriteSecret(userdir.TokenFile, []byte(token+"\n"))
 	if err != nil {
-		// The token exists on the server now; name it so it can be deleted.
 		return fmt.Errorf("token %q was created but not saved: %w", name, err)
 	}
 
