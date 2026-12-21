@@ -124,8 +124,8 @@ precedence:
    (repeatable; layered in the order given)
 3. **CLI flags and environment variables** — highest precedence
 
-`--token` has one more, lowest-precedence source: `~/.config/wormhole/token`,
-written by `wh get token --save`.
+`--token` has one more, lowest-precedence source: the saved token,
+`~/.config/wormhole/token`, written by `wh get token --save`.
 
 Config files use a `[defaults]` section with lowercase, hyphenated keys that
 match the CLI flag names:
@@ -144,7 +144,7 @@ Global options:
 --config path        Path to a TOML configuration file (repeatable, layered after system config)
 --nodefaults         Skip system config at /etc/wormhole/cli.toml
 --endpoint           Optional custom Route Registry endpoint
---token              Required Wormhole authentication token (falls back to ~/.config/wormhole/token)
+--token              Required Wormhole authentication token (falls back to the token saved by `wh get token --save`)
 --verbose            Enable verbose logging
 ```
 
@@ -251,9 +251,9 @@ can act as you. To keep it safe:
   `(umask 077; wh get token > token.txt)`.
 - In CI, mask the value in logs.
 
-Every run creates a new token on the server. Saving again replaces
-`~/.config/wormhole/token` but doesn't delete the old token, which stays valid
-until it expires. To revoke a token, delete it by name in the Token Service
+Every run creates a new token on the server. Saving again overwrites the saved
+token but doesn't delete the old one on the server, which stays valid until it
+expires. To revoke a token, delete it by name in the Token Service
 (`DELETE /api/v1/token?name=<name>`, with your normal web login). The default
 names say which host and time a token came from.
 

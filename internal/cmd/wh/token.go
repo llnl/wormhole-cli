@@ -87,7 +87,7 @@ func handleGetToken(ctx context.Context, a *args.CLIArgs, newMethod newMethodFun
 	return err
 }
 
-// saveToken writes the token to ~/.config/wormhole/token, readable only by
+// saveToken writes the token to userdir.TokenFile, readable only by
 // the user, replacing any token saved earlier.
 func saveToken(name, token string, stderr io.Writer) error {
 	path, err := userdir.WriteSecret(userdir.TokenFile, []byte(token+"\n"))

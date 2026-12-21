@@ -21,8 +21,8 @@
 # endpoint = "https://your-endpoint.example.com"
 
 # Required: Authentication token for the route registry. If it isn't set
-# anywhere (flag, WORMHOLE_TOKEN, config), wh reads ~/.config/wormhole/token,
-# which `wh get token --save` writes.
+# anywhere (flag, WORMHOLE_TOKEN, config), wh uses the token saved by
+# `wh get token --save`.
 # token = "your-auth-token-here"
 
 # Token service endpoint URL, used by `wh get token`.
