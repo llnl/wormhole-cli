@@ -221,7 +221,7 @@ wh get token --output json
 | --- | --- |
 | `--token-endpoint` | Token Service URL. Must be `https`, except for `localhost`. |
 | `--auth-method` | How to authenticate. Defaults to `kerberos` (the only method). |
-| `--token-name` | Name for the new token. Defaults to `wh-<host>-<UTC timestamp>-<4 hex>`. Names are unique per user. |
+| `--token-name` | Name for the new token. Defaults to `wh-<host>-<UTC timestamp>-<4 hex>`. Names must be unique per user. |
 | `--output` | `text` (the token only) or `json` (token, name, method, endpoint, time). Defaults to `text`. |
 
 Only the token (or the JSON object) goes to stdout, so `$(wh get token)` is

@@ -67,8 +67,7 @@ func (k *Kerberos) spnegoToken(_ context.Context, spn string) (string, error) {
 }
 
 // unreachableKDC returns a plain-language error if err means no KDC could be
-// reached; otherwise nil. gokrb5's own text (every UDP and TCP attempt) is
-// left out: kinit or kvno with the same krb5.conf shows the network detail.
+// reached, otherwise nil. gokrb5's detail is dropped. kinit shows it.
 func unreachableKDC(err error, realm, krb5Config string) error {
 	kerr, ok := errors.AsType[krberror.Krberror](err)
 	if !ok || kerr.RootCause != krberror.NetworkingError {

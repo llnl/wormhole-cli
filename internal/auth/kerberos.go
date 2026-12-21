@@ -16,8 +16,7 @@ const krbTokenPath = "/api/v1/krb/token"
 // Kerberos authenticates with SPNEGO against the Token Service's Kerberos
 // endpoint.
 type Kerberos struct {
-	// negotiate returns the base64 SPNEGO token to send for spn. Nil means
-	// spnegoToken; tests replace it to avoid needing a KDC.
+	// negotiate returns the base64 SPNEGO token for spn. Nil uses spnegoToken, tests stub it.
 	negotiate func(ctx context.Context, spn string) (string, error)
 }
 
