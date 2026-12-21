@@ -32,7 +32,8 @@ The code is organized around `main.go`, which wires signal handling, logging,
 version printing, and CLI task registration. User-facing commands live in
 `internal/cmd/wh`; HTTP request helpers live in `internal/requester`; Route
 Registry API types and client behavior live in `internal/routeregistry`; token
-auth methods (Kerberos) live in `internal/auth`; Linux
+auth methods (Kerberos) live in `internal/auth`; the per-user directory
+(`~/.config/wormhole`) lives in `internal/userdir`; Linux
 namespace support lives in `internal/ns`; and version metadata lives in
 `internal/version`. Output is intentionally plain text and table oriented so it
 is usable from HPC login shells and scripts.
@@ -140,7 +141,7 @@ Global options:
 --config path        Path to a TOML configuration file (repeatable, layered after system config)
 --nodefaults         Skip system config at /etc/wormhole/cli.toml
 --endpoint           Optional custom Route Registry endpoint
---token              Required Wormhole authentication token
+--token              Required Wormhole authentication token (falls back to ~/.config/wormhole/token)
 --verbose            Enable verbose logging
 ```
 
@@ -170,7 +171,8 @@ WORMHOLE_OUTPUT
 ```
 
 Precedence: CLI flag > environment variable > user config (last wins for
-duplicate keys) > system config.
+duplicate keys) > system config > (for `--token` only) the saved token file.
+A variable that is exported but empty still counts as set.
 
 `--config` and `--nodefaults` cannot be set from TOML files due to circular
 dependency with the config loading logic.
@@ -192,12 +194,12 @@ wh get token [options]
 
 `wh get token` authenticates to the Token Service and creates a new Wormhole
 token. Kerberos is the only method for now. Sites normally set
-`token-endpoint` in `/etc/wormhole/cli.toml`; otherwise pass
+`token-endpoint` in `/etc/wormhole/cli.toml`, otherwise pass
 `--token-endpoint`.
 
 You need a Kerberos ticket in a **file** ticket cache first. `wh` reads
 `KRB5CCNAME`, or `/tmp/krb5cc_<uid>` if it's unset. It can't read `KEYRING:`,
-`KCM:` or macOS `API:` caches; on those systems, get a ticket into a file:
+`KCM:` or macOS `API:` caches. On those systems, get a ticket into a file:
 
 ```shell
 export KRB5CCNAME=FILE:/tmp/krb5cc_$(id -u)_wh
@@ -205,7 +207,7 @@ kinit
 ```
 
 Like `kinit`, `wh` reads Kerberos settings from `KRB5_CONFIG`, else
-`/etc/krb5.conf`; `include`/`includedir` lines are ignored. It asks for a
+`/etc/krb5.conf`. `include`/`includedir` lines are ignored. It asks for a
 ticket for `HTTP/<token-endpoint host>`.
 
 Get a token for the current shell or a script:
