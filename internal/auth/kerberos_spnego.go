@@ -17,6 +17,9 @@ import (
 
 const defaultKrb5Config = "/etc/krb5.conf"
 
+// ErrKDCUnreachable means no Kerberos KDC for the user's realm answered.
+var ErrKDCUnreachable = errors.New("can't reach a Kerberos KDC")
+
 // spnegoToken returns the base64 SPNEGO token to send for spn, using the
 // user's existing Kerberos ticket.
 func (k *Kerberos) spnegoToken(_ context.Context, spn string) (string, error) {

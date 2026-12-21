@@ -14,6 +14,7 @@ import (
 
 	"github.com/llnl/wormhole-cli/internal/auth"
 	"github.com/llnl/wormhole-cli/internal/cmd/wh/args"
+	"github.com/llnl/wormhole-cli/internal/tokenservice"
 )
 
 // fakeMethod is an auth.Method that returns a fixed result or error.
@@ -53,7 +54,7 @@ func TestHandleGetToken(t *testing.T) {
 
 		assert.NoError(t, handleGetToken(ctx, a, newFake(m), &stdout, &stderr))
 		assert.Equal(t, "the-token\n", stdout.String())
-		assert.Equal(t, "https://ts", m.gotReq.Endpoint)
+		assert.Equal(t, "ts", m.gotReq.Service.Hostname())
 		assert.Equal(t, "n", m.gotReq.TokenName)
 	})
 
@@ -79,7 +80,7 @@ func TestHandleGetToken(t *testing.T) {
 		var stdout, stderr bytes.Buffer
 		m := &fakeMethod{res: auth.Result{Token: "t"}}
 
-		assert.NoError(t, handleGetToken(ctx, getTokenArgs(args.GetTokenArgs{}), newFake(m), &stdout, &stderr))
+		assert.NoError(t, handleGetToken(ctx, getTokenArgs(args.GetTokenArgs{TokenEndpoint: "https://ts"}), newFake(m), &stdout, &stderr))
 		assert.Regexp(t, `^wh-.+-\d{14}-[0-9a-f]{4}$`, m.gotReq.TokenName)
 	})
 
@@ -88,10 +89,10 @@ func TestHandleGetToken(t *testing.T) {
 		err     error
 		wantMsg string
 	}{
-		{"not enabled", fmt.Errorf("kerberos: %w", auth.ErrNotEnabled), "isn't enabled on https://ts"},
-		{"rejected", fmt.Errorf("kerberos: %w", auth.ErrRejected), "rejected your fake credentials"},
-		{"name taken", auth.ErrNameTaken, "--token-name"},
-		{"unavailable", fmt.Errorf("kerberos: %w", auth.ErrUnavailable), "not your credentials"},
+		{"not enabled", fmt.Errorf("kerberos: %w", tokenservice.ErrNotEnabled), "isn't enabled on https://ts"},
+		{"rejected", fmt.Errorf("kerberos: %w", tokenservice.ErrRejected), "rejected your fake credentials"},
+		{"name taken", tokenservice.ErrNameTaken, "--token-name"},
+		{"unavailable", fmt.Errorf("kerberos: %w", tokenservice.ErrUnavailable), "not your credentials"},
 		{"other", errors.New("boom"), "boom"},
 	}
 	for _, f := range failures {
@@ -118,7 +119,7 @@ func TestHandleGetToken(t *testing.T) {
 		var stdout, stderr bytes.Buffer
 		m := &fakeMethod{res: auth.Result{Token: "secret-token-value"}}
 
-		assert.NoError(t, handleGetToken(ctx, getTokenArgs(args.GetTokenArgs{}), newFake(m), &stdout, &stderr))
+		assert.NoError(t, handleGetToken(ctx, getTokenArgs(args.GetTokenArgs{TokenEndpoint: "https://ts"}), newFake(m), &stdout, &stderr))
 		assert.NotContains(t, stderr.String(), "secret-token-value")
 	})
 }

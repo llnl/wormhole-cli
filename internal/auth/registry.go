@@ -7,7 +7,6 @@ import (
 	"strings"
 )
 
-// factory builds a Method.
 type factory func() Method
 
 // Default is the method used when none is chosen.

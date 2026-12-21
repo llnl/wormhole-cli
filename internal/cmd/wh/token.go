@@ -14,6 +14,7 @@ import (
 
 	"github.com/llnl/wormhole-cli/internal/auth"
 	"github.com/llnl/wormhole-cli/internal/cmd/wh/args"
+	"github.com/llnl/wormhole-cli/internal/tokenservice"
 )
 
 // newMethodFunc builds an auth method by name; tests replace auth.New.
@@ -34,11 +35,12 @@ func handleGetToken(ctx context.Context, a *args.CLIArgs, newMethod newMethodFun
 		name = defaultTokenName(time.Now())
 	}
 
-	res, err := m.Token(ctx, auth.Request{
-		Endpoint:  g.TokenEndpoint,
-		TokenName: name,
-		Client:    &http.Client{Timeout: 30 * time.Second},
-	})
+	service, err := tokenservice.NewClient(g.TokenEndpoint, &http.Client{Timeout: 30 * time.Second})
+	if err != nil {
+		return err
+	}
+
+	res, err := m.Token(ctx, auth.Request{Service: service, TokenName: name})
 	if err != nil {
 		return explainTokenError(m.Name(), g.TokenEndpoint, name, err)
 	}
@@ -71,19 +73,19 @@ type tokenOutput struct {
 	IssuedAt      string `json:"issued_at"`
 }
 
-// explainTokenError turns the auth package's shared errors into messages that
+// explainTokenError turns the Token Service errors into messages that
 // say what to do next.
 func explainTokenError(method, endpoint, name string, err error) error {
 	switch {
-	case errors.Is(err, auth.ErrNotEnabled):
+	case errors.Is(err, tokenservice.ErrNotEnabled):
 		return fmt.Errorf("%s login isn't enabled on %s", method, endpoint)
-	case errors.Is(err, auth.ErrRejected):
+	case errors.Is(err, tokenservice.ErrRejected):
 		return fmt.Errorf("%s rejected your %s credentials "+
 			"(unknown user, realm not allowed, or bad ticket)", endpoint, method)
-	case errors.Is(err, auth.ErrUnavailable):
+	case errors.Is(err, tokenservice.ErrUnavailable):
 		return fmt.Errorf("%s login is unavailable on %s right now; this is a token service "+
 			"problem, not your credentials", method, endpoint)
-	case errors.Is(err, auth.ErrNameTaken):
+	case errors.Is(err, tokenservice.ErrNameTaken):
 		return fmt.Errorf("you already have a token named %q; choose another with --token-name", name)
 	default:
 		return err
