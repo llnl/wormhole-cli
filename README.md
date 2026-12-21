@@ -171,7 +171,7 @@ WORMHOLE_TOKEN_ENDPOINT
 WORMHOLE_AUTH_METHOD
 WORMHOLE_TOKEN_NAME
 WORMHOLE_OUTPUT
-WORMHOLE_SAVE
+WORMHOLE_SAVE_TOKEN
 ```
 
 Precedence: CLI flag > environment variable > user config (last wins for
@@ -236,7 +236,7 @@ wh get token --output json
 | `--auth-method` | How to authenticate. Defaults to `kerberos` (the only method). |
 | `--token-name` | Name for the new token. Defaults to `wh-<host>-<UTC timestamp>-<4 hex>`. Names must be unique per user. |
 | `--output` | `text` (the token only) or `json` (token, name, method, endpoint, time). Defaults to `text`. |
-| `--save` | Write the token to `~/.config/wormhole/token` (mode 0600) instead of printing it. Add `--output` to print it too. |
+| `--save` | Write the token to `~/.config/wormhole/token` (mode 0600) instead of printing it. Add `--output` to print it too. Config key `save-token`, env `WORMHOLE_SAVE_TOKEN`. |
 
 Only the token (or the JSON object) goes to stdout, so `$(wh get token)` is
 safe to capture. On any failure `wh` exits non-zero and writes nothing to

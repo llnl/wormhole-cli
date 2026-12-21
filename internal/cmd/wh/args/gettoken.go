@@ -25,6 +25,9 @@ const (
 	tokenNameName = "token-name"
 	outputName    = "output"
 	saveName      = "save"
+	// Config key and env var for --save (WORMHOLE_SAVE_TOKEN): "save" alone is
+	// too generic for the shared [defaults] table, and `wh open` may reuse it.
+	saveConfigKey = "save-token"
 
 	categoryToken = "Token"
 )
@@ -95,7 +98,7 @@ func GetTokenFlags(a *CLIArgs, srcs ...cli.MapSource) []cli.Flag {
 			Destination: &a.GetToken.Save,
 			Name:        saveName,
 			Usage:       "Save the token to ~/.config/wormhole/token (readable only by you) instead of printing it",
-			Sources:     flagSources(saveName, srcs...),
+			Sources:     flagSources(saveConfigKey, srcs...),
 		},
 	}
 }

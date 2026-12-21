@@ -31,6 +31,9 @@
 # How `wh get token` authenticates (default: kerberos).
 # auth-method = "kerberos"
 
+# Make `wh get token` save the token as if --save were given (default: false).
+# save-token = true
+
 # Application port to forward (default: 8080).
 # app-port = 8080
 

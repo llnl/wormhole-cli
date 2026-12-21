@@ -161,6 +161,42 @@ func TestGetTokenFlags_Validators(t *testing.T) {
 	assert.Error(t, output.Validator("yaml"))
 }
 
+func TestGetTokenFlags_SaveSources(t *testing.T) {
+	// runSave parses argv with the get token flags and returns --save's value.
+	runSave := func(t *testing.T, argv ...string) bool {
+		t.Helper()
+
+		a := &CLIArgs{}
+		cmd := &cli.Command{
+			Name:   "token",
+			Flags:  GetTokenFlags(a),
+			Action: func(context.Context, *cli.Command) error { return nil },
+		}
+
+		if err := cmd.Run(context.Background(), append([]string{"token"}, argv...)); err != nil {
+			t.Fatal(err)
+		}
+
+		return a.GetToken.Save
+	}
+
+	t.Run("flag is --save", func(t *testing.T) {
+		unsetEnv(t, "WORMHOLE_SAVE_TOKEN")
+		assert.True(t, runSave(t, "--save"))
+	})
+
+	t.Run("env is WORMHOLE_SAVE_TOKEN", func(t *testing.T) {
+		t.Setenv("WORMHOLE_SAVE_TOKEN", "true")
+		assert.True(t, runSave(t))
+	})
+
+	t.Run("WORMHOLE_SAVE is ignored", func(t *testing.T) {
+		unsetEnv(t, "WORMHOLE_SAVE_TOKEN")
+		t.Setenv("WORMHOLE_SAVE", "true")
+		assert.False(t, runSave(t))
+	})
+}
+
 func TestTokenSources(t *testing.T) {
 	// runToken parses args with the global flags and returns --token's value.
 	runToken := func(t *testing.T, argv ...string) string {

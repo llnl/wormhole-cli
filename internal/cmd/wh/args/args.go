@@ -115,7 +115,7 @@ func GlobalFlags(a *CLIArgs, srcs ...cli.MapSource) []cli.Flag {
 			Category:    categoryGeneral,
 			Destination: &a.Global.Token,
 			Name:        tokenName,
-			Usage:       "Authentication token (falls back to ~/.config/wormhole/token, written by `wh get token --save`)",
+			Usage:       "Authentication token (falls back to ~/.config/wormhole/token, written by 'wh get token --save')",
 			Sources:     tokenSources(srcs...),
 			Value:       DefaultToken,
 			Config:      cli.StringConfig{TrimSpace: true},
