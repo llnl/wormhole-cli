@@ -20,7 +20,9 @@
 # Required: Route registry endpoint URL.
 # endpoint = "https://your-endpoint.example.com"
 
-# Required: Authentication token for the route registry.
+# Required: Authentication token for the route registry. If it isn't set
+# anywhere (flag, WORMHOLE_TOKEN, config), wh uses the token saved by
+# `wh get token --save`.
 # token = "your-auth-token-here"
 
 # Token service endpoint URL, used by `wh get token`.
@@ -28,6 +30,9 @@
 
 # How `wh get token` authenticates (default: kerberos).
 # auth-method = "kerberos"
+
+# Make `wh get token` save the token as if --save were given (default: false).
+# save-token = true
 
 # Application port to forward (default: 8080).
 # app-port = 8080

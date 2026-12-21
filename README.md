@@ -124,6 +124,9 @@ precedence:
    (repeatable; layered in the order given)
 3. **CLI flags and environment variables** — highest precedence
 
+`--token` has one more, lowest-precedence source: the saved token,
+`~/.config/wormhole/token`, written by `wh get token --save`.
+
 Config files use a `[defaults]` section with lowercase, hyphenated keys that
 match the CLI flag names:
 
@@ -141,7 +144,7 @@ Global options:
 --config path        Path to a TOML configuration file (repeatable, layered after system config)
 --nodefaults         Skip system config at /etc/wormhole/cli.toml
 --endpoint           Optional custom Route Registry endpoint
---token              Required Wormhole authentication token (falls back to ~/.config/wormhole/token)
+--token              Required Wormhole authentication token (falls back to the token saved by `wh get token --save`)
 --verbose            Enable verbose logging
 ```
 
@@ -168,6 +171,7 @@ WORMHOLE_TOKEN_ENDPOINT
 WORMHOLE_AUTH_METHOD
 WORMHOLE_TOKEN_NAME
 WORMHOLE_OUTPUT
+WORMHOLE_SAVE_TOKEN
 ```
 
 Precedence: CLI flag > environment variable > user config (last wins for
@@ -210,7 +214,14 @@ Like `kinit`, `wh` reads Kerberos settings from `KRB5_CONFIG`, else
 `/etc/krb5.conf`. `include`/`includedir` lines are ignored. It asks for a
 ticket for `HTTP/<token-endpoint host>`.
 
-Get a token for the current shell or a script:
+Save the token where every other `wh` command will find it:
+
+```shell
+wh get token --save
+wh route list            # no --token needed
+```
+
+Or print it, for use in the current shell or a script:
 
 ```shell
 export WORMHOLE_TOKEN="$(wh get token)"
@@ -225,6 +236,7 @@ wh get token --output json
 | `--auth-method` | How to authenticate. Defaults to `kerberos` (the only method). |
 | `--token-name` | Name for the new token. Defaults to `wh-<host>-<UTC timestamp>-<4 hex>`. Names must be unique per user. |
 | `--output` | `text` (the token only) or `json` (token, name, method, endpoint, time). Defaults to `text`. |
+| `--save` | Write the token to `~/.config/wormhole/token` (mode 0600) instead of printing it. Add `--output` to print it too. Config key `save-token`, env `WORMHOLE_SAVE_TOKEN`. |
 
 Only the token (or the JSON object) goes to stdout, so `$(wh get token)` is
 safe to capture. On any failure `wh` exits non-zero and writes nothing to
@@ -233,14 +245,15 @@ stdout.
 The token is a long-lived credential (30 days by default): anyone who has it
 can act as you. To keep it safe:
 
-- Prefer `WORMHOLE_TOKEN` over `--token "$(wh get token)"`.
+- Prefer `--save` or `WORMHOLE_TOKEN` over `--token "$(wh get token)"`.
   Command-line arguments are visible to other users in `ps`.
 - Don't redirect it into a file yourself unless the file is private:
   `(umask 077; wh get token > token.txt)`.
 - In CI, mask the value in logs.
 
-Every run creates a new token on the server, valid until it expires. To
-revoke a token, delete it by name in the Token Service
+Every run creates a new token on the server. Saving again overwrites the saved
+token but doesn't delete the old one on the server, which stays valid until it
+expires. To revoke a token, delete it by name in the Token Service
 (`DELETE /api/v1/token?name=<name>`, with your normal web login). The default
 names say which host and time a token came from.
 
