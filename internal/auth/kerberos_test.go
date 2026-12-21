@@ -161,7 +161,7 @@ func TestUnreachableKDC(t *testing.T) {
 		wrapped := fmt.Errorf("TGS Exchange Error: %w", raw)
 
 		err := unreachableKDC(wrapped, "WORMHOLE.TEST", "/etc/krb5.conf")
-		assert.ErrorIs(t, err, ErrKDCUnreachable)
+		assert.ErrorIs(t, err, errKDCUnreachable)
 		assert.ErrorContains(t, err, "can't reach a Kerberos KDC for realm WORMHOLE.TEST")
 		assert.ErrorContains(t, err, "/etc/krb5.conf")
 		assert.NotContains(t, err.Error(), "connection refused", "raw gokrb5 detail left out")
@@ -209,9 +209,8 @@ func TestSpnegoToken_Errors(t *testing.T) {
 
 	t.Run("unreadable ticket cache", func(t *testing.T) {
 		t.Setenv("KRB5CCNAME", "FILE:"+filepath.Join(t.TempDir(), "krb5cc"))
-		k := &Kerberos{}
 
-		_, err := k.spnegoToken(context.Background(), "HTTP/localhost")
+		_, err := spnegoToken(context.Background(), "HTTP/localhost")
 		assert.ErrorIs(t, err, ErrNoCredentials)
 		assert.ErrorContains(t, err, "run kinit")
 	})
@@ -220,7 +219,7 @@ func TestSpnegoToken_Errors(t *testing.T) {
 		missing := filepath.Join(t.TempDir(), "nope.conf")
 		t.Setenv("KRB5_CONFIG", missing)
 
-		_, err := (&Kerberos{}).spnegoToken(context.Background(), "HTTP/localhost")
+		_, err := spnegoToken(context.Background(), "HTTP/localhost")
 		assert.ErrorContains(t, err, missing)
 	})
 }

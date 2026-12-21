@@ -1,5 +1,5 @@
 // Package auth gets Wormhole tokens from the Token Service. Each way of
-// authenticating is a Method; New looks one up by name in the registry.
+// authenticating is a Method. New looks one up by name in the registry.
 package auth
 
 import (

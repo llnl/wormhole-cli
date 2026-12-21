@@ -17,7 +17,7 @@ import (
 	"github.com/llnl/wormhole-cli/internal/tokenservice"
 )
 
-// newMethodFunc builds an auth method by name; tests replace auth.New.
+// newMethodFunc builds an auth method by name. Tests replace auth.New.
 type newMethodFunc func(name string) (auth.Method, error)
 
 // handleGetToken writes only the token (or one JSON object) to stdout, and
@@ -93,7 +93,7 @@ func explainTokenError(method, endpoint, name string, err error) error {
 }
 
 // defaultTokenName returns wh-<short host>-<UTC timestamp>-<4 hex>. The
-// host and time say where a token came from when revoking it later; the
+// host and time say where a token came from when revoking it later. The
 // random suffix stops two runs in the same second clashing (409).
 func defaultTokenName(now time.Time) string {
 	host, err := os.Hostname()

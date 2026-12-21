@@ -17,12 +17,13 @@ import (
 
 const defaultKrb5Config = "/etc/krb5.conf"
 
-// ErrKDCUnreachable means no Kerberos KDC for the user's realm answered.
-var ErrKDCUnreachable = errors.New("can't reach a Kerberos KDC")
+// errKDCUnreachable means no Kerberos KDC for the user's realm answered.
+var errKDCUnreachable = errors.New("can't reach a Kerberos KDC")
 
 // Kerberos authenticates to the Token Service with the user's Kerberos ticket.
 type Kerberos struct {
-	// negotiate returns the base64 SPNEGO token for spn. Nil uses spnegoToken, tests stub it.
+	// negotiate returns the base64 SPNEGO token for spn. Nil uses
+	// spnegoToken. Tests stub it.
 	negotiate func(ctx context.Context, spn string) (string, error)
 }
 
@@ -39,7 +40,7 @@ func (k *Kerberos) Token(ctx context.Context, req Request) (Result, error) {
 
 	negotiate := k.negotiate
 	if negotiate == nil {
-		negotiate = k.spnegoToken
+		negotiate = spnegoToken
 	}
 
 	krbToken, err := negotiate(ctx, spn)
@@ -49,7 +50,7 @@ func (k *Kerberos) Token(ctx context.Context, req Request) (Result, error) {
 
 	token, err := req.Service.CreateKerberosToken(ctx, req.TokenName, krbToken)
 	if err != nil {
-		return Result{}, err
+		return Result{}, fmt.Errorf("kerberos: %w", err)
 	}
 
 	return Result{Token: token}, nil
@@ -57,7 +58,7 @@ func (k *Kerberos) Token(ctx context.Context, req Request) (Result, error) {
 
 // spnegoToken returns the base64 SPNEGO token to send for spn, using the
 // user's existing Kerberos ticket.
-func (k *Kerberos) spnegoToken(_ context.Context, spn string) (string, error) {
+func spnegoToken(_ context.Context, spn string) (string, error) {
 	cfgPath := krb5ConfigPath()
 
 	cfg, err := loadKrb5Config(cfgPath)
@@ -113,7 +114,7 @@ func unreachableKDC(err error, realm, krb5Config string) error {
 	}
 
 	return fmt.Errorf("%w for realm %s; check the kdc entries in %s and your network connection",
-		ErrKDCUnreachable, realm, krb5Config)
+		errKDCUnreachable, realm, krb5Config)
 }
 
 // krb5ConfigPath picks the krb5.conf to use, as kinit does: KRB5_CONFIG
@@ -140,7 +141,7 @@ func loadKrb5Config(path string) (*config.Config, error) {
 }
 
 // envFileCCache finds the user's ticket cache the way kinit does: KRB5CCNAME,
-// else /tmp/krb5cc_<uid>. Only FILE caches can be read; KEYRING, KCM and
+// else /tmp/krb5cc_<uid>. Only FILE caches can be read. KEYRING, KCM and
 // macOS API caches are reported with the command that makes a FILE one.
 func envFileCCache() (string, error) {
 	name := os.Getenv("KRB5CCNAME")

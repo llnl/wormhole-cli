@@ -61,18 +61,18 @@ func krbStatusError(resp *http.Response, tokenName string) error {
 		// Service starts a fresh context per request, so that round could
 		// never complete: report it rather than retry.
 		if strings.HasPrefix(resp.Header.Get("WWW-Authenticate"), "Negotiate ") {
-			return errors.New("kerberos: the token service asked for another " +
+			return errors.New("the token service asked for another " +
 				"handshake round, which it can't complete (a server-side problem)")
 		}
 
-		return fmt.Errorf("kerberos: %w", ErrRejected)
+		return ErrRejected
 	case http.StatusNotFound:
-		return fmt.Errorf("kerberos: %w", ErrNotEnabled)
+		return ErrNotEnabled
 	case http.StatusConflict:
 		return fmt.Errorf("%w: %q", ErrNameTaken, tokenName)
 	case http.StatusServiceUnavailable:
 		// Token Service couldn't load its own keytab/acceptor credential.
-		return fmt.Errorf("kerberos: %w", ErrUnavailable)
+		return ErrUnavailable
 	default:
 		return fmt.Errorf("token service returned HTTP %d", resp.StatusCode)
 	}
