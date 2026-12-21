@@ -1,6 +1,9 @@
 package args
 
 import (
+	"fmt"
+	"strings"
+
 	"github.com/llnl/wormhole-cli/internal/selfheal"
 	"github.com/urfave/cli/v3"
 )
@@ -39,10 +42,12 @@ const (
 )
 
 // CLIArgs is the superset of all CLI configuration. It composes
-// GlobalArgs (root-level flags) and OpenArgs (open subcommand flags).
+// GlobalArgs (root-level flags), OpenArgs (open subcommand flags) and
+// GetTokenArgs (get token subcommand flags).
 type CLIArgs struct {
 	Global   GlobalArgs
 	Open     OpenArgs
+	GetToken GetTokenArgs
 	SelfHeal selfheal.Config
 }
 
@@ -56,6 +61,29 @@ type GlobalArgs struct {
 	Verbose  bool
 }
 
+// CheckRequired reports the global flags missing for commands that talk to
+// the route registry. They aren't marked Required on the root command because
+// that would also block commands that don't use them, such as "get token".
+func (g GlobalArgs) CheckRequired() error {
+	var missing []string
+	if g.Endpoint == "" {
+		missing = append(missing, endpointName)
+	}
+
+	if g.Token == "" {
+		missing = append(missing, tokenName)
+	}
+
+	switch len(missing) {
+	case 0:
+		return nil
+	case 1:
+		return fmt.Errorf("required flag %q not set", missing[0])
+	default:
+		return fmt.Errorf("required flags %q not set", strings.Join(missing, ", "))
+	}
+}
+
 // GlobalFlags returns the []cli.Flag for the root command (pass 2).
 // The srcs parameter provides TOML MapSources for the Sources chain.
 // --config and --nodefaults are NOT included here; they are handled
@@ -67,7 +95,6 @@ func GlobalFlags(a *CLIArgs, srcs ...cli.MapSource) []cli.Flag {
 			Destination: &a.Global.Endpoint,
 			Name:        endpointName,
 			Usage:       "Route registry endpoint URL",
-			Required:    true,
 			Sources:     flagSources(endpointName, srcs...),
 			Value:       DefaultEndpoint,
 			Config:      cli.StringConfig{TrimSpace: true},
@@ -77,7 +104,6 @@ func GlobalFlags(a *CLIArgs, srcs ...cli.MapSource) []cli.Flag {
 			Destination: &a.Global.Token,
 			Name:        tokenName,
 			Usage:       "Authentication token",
-			Required:    true,
 			Sources:     flagSources(tokenName, srcs...),
 			Value:       DefaultToken,
 			Config:      cli.StringConfig{TrimSpace: true},

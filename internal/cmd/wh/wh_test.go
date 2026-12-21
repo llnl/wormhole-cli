@@ -1,6 +1,7 @@
 package wh
 
 import (
+	"bytes"
 	"context"
 	"io"
 	"log/slog"
@@ -35,6 +36,7 @@ func TestTasks_Structure(t *testing.T) {
 		assert.True(t, names["open"])
 		assert.True(t, names["community"])
 		assert.True(t, names["route"])
+		assert.True(t, names["get"])
 	})
 
 	t.Run("open has flags", func(t *testing.T) {
@@ -179,6 +181,24 @@ func TestGlobalWrap_RegistryClientCreated(t *testing.T) {
 	})
 	cli.ActionFunc(wrapped)(ctx, &cli.Command{})
 	assert.True(t, registryOK)
+}
+
+func TestGlobalWrap_MissingFlagsPrintsUsage(t *testing.T) {
+	t.Setenv("WORMHOLE_ENDPOINT", "")
+	t.Setenv("WORMHOLE_TOKEN", "")
+
+	a := &args.CLIArgs{}
+	app := Tasks(a)
+	app.Flags = args.GlobalFlags(a)
+
+	var stdout, stderr bytes.Buffer
+	app.Writer, app.ErrWriter = &stdout, &stderr
+
+	err := app.Run(context.Background(), []string{"wh", "route", "list"})
+
+	assert.EqualError(t, err, `required flags "endpoint, token" not set`)
+	assert.Equal(t, "Incorrect Usage: required flags \"endpoint, token\" not set\n\n", stderr.String())
+	assert.Contains(t, stdout.String(), "wh route list - List routes")
 }
 
 func TestParseAccessRules(t *testing.T) {

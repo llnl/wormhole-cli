@@ -35,8 +35,8 @@ func TestGlobalFlags(t *testing.T) {
 		destination any
 	}
 	checks := []flagCheck{
-		{"endpoint", DefaultEndpoint, true, true, categoryGeneral, &a.Global.Endpoint},
-		{"token", DefaultToken, true, true, categoryGeneral, &a.Global.Token},
+		{"endpoint", DefaultEndpoint, false, true, categoryGeneral, &a.Global.Endpoint},
+		{"token", DefaultToken, false, true, categoryGeneral, &a.Global.Token},
 		{"verbose", "false", false, false, categoryGeneral, &a.Global.Verbose},
 	}
 	for _, c := range checks {
@@ -119,4 +119,41 @@ func TestOpenFlags(t *testing.T) {
 		assert.Error(t, nameFlag.Validator("my_app"))
 		assert.NoError(t, nameFlag.Validator("my-app"))
 	})
+}
+
+func TestGlobalArgs_CheckRequired(t *testing.T) {
+	cases := []struct {
+		name    string
+		g       GlobalArgs
+		wantErr string
+	}{
+		{"both set", GlobalArgs{Endpoint: "e", Token: "t"}, ""},
+		{"token missing", GlobalArgs{Endpoint: "e"}, `required flag "token" not set`},
+		{"endpoint missing", GlobalArgs{Token: "t"}, `required flag "endpoint" not set`},
+		{"both missing", GlobalArgs{}, `required flags "endpoint, token" not set`},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			err := c.g.CheckRequired()
+			if c.wantErr == "" {
+				assert.NoError(t, err)
+			} else {
+				assert.EqualError(t, err, c.wantErr)
+			}
+		})
+	}
+}
+
+func TestGetTokenFlags_Validators(t *testing.T) {
+	a := &CLIArgs{}
+	flags := GetTokenFlags(a)
+
+	method := findFlag(t, flags, "auth-method").(*cli.StringFlag)
+	assert.NoError(t, method.Validator("kerberos"))
+	assert.Error(t, method.Validator("nope"))
+
+	output := findFlag(t, flags, "output").(*cli.StringFlag)
+	assert.NoError(t, output.Validator(OutputText))
+	assert.NoError(t, output.Validator(OutputJSON))
+	assert.Error(t, output.Validator("yaml"))
 }

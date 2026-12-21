@@ -23,6 +23,12 @@
 # Required: Authentication token for the route registry.
 # token = "your-auth-token-here"
 
+# Token service endpoint URL, used by `wh get token`.
+# token-endpoint = "https://your-token-service.example.com"
+
+# How `wh get token` authenticates (default: kerberos).
+# auth-method = "kerberos"
+
 # Application port to forward (default: 8080).
 # app-port = 8080
 

@@ -5,10 +5,12 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"os"
 	"time"
 
 	"github.com/urfave/cli/v3"
 
+	"github.com/llnl/wormhole-cli/internal/auth"
 	"github.com/llnl/wormhole-cli/internal/cmd/wh/args"
 	"github.com/llnl/wormhole-cli/internal/logctx"
 	"github.com/llnl/wormhole-cli/internal/ns"
@@ -31,6 +33,7 @@ func Tasks(a *args.CLIArgs, srcs ...cli.MapSource) *cli.Command {
 			openCmd(a, srcs),
 			communityCmd(a),
 			routeCmd(a),
+			getCmd(a, srcs),
 		},
 	}
 }
@@ -163,9 +166,49 @@ func routeListCmd(a *args.CLIArgs) *cli.Command {
 	}
 }
 
+func getCmd(a *args.CLIArgs, srcs []cli.MapSource) *cli.Command {
+	usage := "Get resources from Wormhole services"
+	usageText := "wh get [command]"
+
+	return &cli.Command{
+		Name:      "get",
+		Usage:     usage,
+		UsageText: usageText,
+		Commands: []*cli.Command{
+			getTokenCmd(a, srcs),
+		},
+	}
+}
+
+func getTokenCmd(a *args.CLIArgs, srcs []cli.MapSource) *cli.Command {
+	usage := "Authenticate to the token service and print a new Wormhole token"
+	usageText := "wh get token [options]"
+
+	return &cli.Command{
+		Name:      "token",
+		Usage:     usage,
+		UsageText: usageText,
+		Flags:     args.GetTokenFlags(a, srcs...),
+		// urfave/cli prints help to stdout on a bad flag, which
+		// `$(wh get token)` would capture. Report the error only.
+		OnUsageError: func(_ context.Context, _ *cli.Command, err error, _ bool) error {
+			return fmt.Errorf("%w (see 'wh get token --help')", err)
+		},
+		// Not globalWrap: it requires the route registry endpoint and token,
+		// which this command doesn't use.
+		Action: func(ctx context.Context, _ *cli.Command) error {
+			return handleGetToken(ctx, a, auth.New, os.Stdout, os.Stderr)
+		},
+	}
+}
+
 // handle global flags before executing handler.
 func globalWrap(a *args.CLIArgs, handler globalHandler) cli.ActionFunc {
 	return func(ctx context.Context, cCmd *cli.Command) error {
+		if err := a.Global.CheckRequired(); err != nil {
+			return usageError(ctx, cCmd, err)
+		}
+
 		verbose := a.Global.Verbose
 
 		cl := logctx.GetLogger(ctx)
@@ -184,4 +227,16 @@ func globalWrap(a *args.CLIArgs, handler globalHandler) cli.ActionFunc {
 
 		return handler(ctx, cCmd, a, registry, logger)
 	}
+}
+
+// usageError prints what urfave/cli prints for a missing Required flag:
+// "Incorrect Usage: ..." on stderr, then the command's help on stdout.
+func usageError(ctx context.Context, cCmd *cli.Command, err error) error {
+	_, _ = fmt.Fprintf(cCmd.Root().ErrWriter, "Incorrect Usage: %s\n\n", err)
+
+	if lineage := cCmd.Lineage(); len(lineage) > 1 {
+		_ = cli.ShowCommandHelp(ctx, lineage[1], cCmd.Name)
+	}
+
+	return err
 }
