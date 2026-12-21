@@ -1,3 +1,5 @@
+# Changelog
+
 ## v0.1.4 (December 21, 2026)
 
 * Add `wh get token` command to get a Wormhole token from the Token Service using Kerberos, printed as text or JSON (`--output json`)
@@ -14,8 +16,6 @@
 
 * Add support for setting default parameters with layerable TOML configuration files
 * Default configuration file is `/etc/wormhole/cli.toml`
-
-# Changelog
 
 ## v0.1.0 (July 23, 2026)
 
